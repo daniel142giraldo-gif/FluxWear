@@ -4,7 +4,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
-from Chat_Administracion import mensajes
+from Chat_Administracion import mensajes, websocket
 from Chat_Administracion.programador import (
     iniciar_programador,
     detener_programador
@@ -29,6 +29,7 @@ app = FastAPI(
 
 # Registrar módulos
 app.include_router(mensajes.router)
+app.include_router(websocket.router)
 
 
 @app.get("/")

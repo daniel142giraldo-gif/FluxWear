@@ -4,6 +4,7 @@ from sqlalchemy import func, or_, and_
 from datetime import datetime, timedelta
 
 from database.connection import get_db
+from Chat_Administracion.conexiones import manager
 from Chat_Administracion.modelos import (
     Mensaje, 
     Usuario,
@@ -117,7 +118,7 @@ def obtener_conversacion(
     }
 
 @router.post("/", response_model=MensajeRespuesta)
-def enviar_mensaje(
+async def enviar_mensaje(
     datos: MensajeCrear,
     db: Session = Depends(get_db)
 ):
@@ -132,12 +133,6 @@ def enviar_mensaje(
             detail="Usuario emisor no encontrado"
         )
 
-    nuevo_mensaje = Mensaje(
-        id_emisor=datos.id_emisor,
-        id_receptor=datos.id_receptor,
-        texto=datos.texto
-    )
-
     receptor = db.query(Usuario).filter(
         Usuario.id_usuario == datos.id_receptor
     ).first()
@@ -148,14 +143,38 @@ def enviar_mensaje(
             detail="Usuario receptor no encontrado"
         )
 
+    nuevo_mensaje = Mensaje(
+        id_emisor=datos.id_emisor,
+        id_receptor=datos.id_receptor,
+        texto=datos.texto
+    )
+
     db.add(nuevo_mensaje)
     db.commit()
     db.refresh(nuevo_mensaje)
 
+    mensaje_respuesta = MensajeRespuesta.model_validate(nuevo_mensaje)
+
+    await manager.send_personal_message(
+        {
+            "tipo": "nuevo_mensaje",
+            "mensaje": mensaje_respuesta.model_dump(mode="json")
+        },
+        datos.id_receptor
+    )
+
+    await manager.send_personal_message(
+        {
+            "tipo": "mensaje_enviado",
+            "mensaje": mensaje_respuesta.model_dump(mode="json")
+        },
+        datos.id_emisor
+    )
+
     return nuevo_mensaje
 
 @router.patch("/{id_mensaje}/leido/{id_usuario}")
-def marcar_mensaje_leido(
+async def marcar_mensaje_leido(
     id_mensaje: int,
     id_usuario: int,
     db: Session = Depends(get_db)
@@ -184,10 +203,20 @@ def marcar_mensaje_leido(
     db.commit()
     db.refresh(mensaje)
 
+    await manager.send_personal_message(
+        {
+            "tipo": "mensaje_leido",
+            "id_mensaje": mensaje.id_mensaje,
+            "fecha_leido": mensaje.fecha_leido.isoformat()
+        },
+        mensaje.id_emisor
+    )
+
     return {
         "mensaje": "Mensaje marcado como leído",
         "id_mensaje": mensaje.id_mensaje,
-        "leido": mensaje.leido
+        "leido": mensaje.leido,
+        "fecha_leido": mensaje.fecha_leido
     }
 
 @router.get("/no-leidos/{id_usuario}", response_model=list[MensajeRespuesta])
