@@ -1,5 +1,4 @@
-from app.models.usuario import Usuario
-
+from app.models.usuarios import Usuario
 from app.models.armario import(
     CategoriaPrenda,
     Estilo,
