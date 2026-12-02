@@ -102,7 +102,7 @@ def obtener_conversacion(
         if mensaje.eliminado_para_todos:
             datos["texto"] = "Este mensaje fue eliminado"
 
-            mensajes_respuesta.append(datos)
+        mensajes_respuesta.append(datos)
 
     total_paginas = (total + por_pagina - 1) // por_pagina
 
@@ -114,7 +114,7 @@ def obtener_conversacion(
         "total_mensajes": total,
         "total_paginas": total_paginas,
         "hay_mas": pagina < total_paginas,
-        "mensajes": mensajes
+        "mensajes": mensajes_respuesta
     }
 
 @router.post("/", response_model=MensajeRespuesta)
@@ -496,7 +496,7 @@ def buscar_mensajes(
     return mensajes
 
 @router.delete("/{id_mensaje}/para-mi/{id_usuario}")
-def eliminar_mensaje_para_mi(
+async def eliminar_mensaje_para_mi(
     id_mensaje: int,
     id_usuario: int,
     db: Session = Depends(get_db)
@@ -546,6 +546,17 @@ def eliminar_mensaje_para_mi(
 
     db.commit()
 
+    await manager.send_personal_message(
+        {
+            "tipo": "mensaje_eliminado_para_mi",
+            "id_mensaje": mensaje.id_mensaje,
+            "id_usuario": id_usuario,
+            "fecha_eliminacion": ahora.isoformat(),
+            "fecha_limite_recuperacion": fecha_limite.isoformat()
+        },
+        id_usuario
+    )
+
     return {
         "mensaje": "Mensaje eliminado de tu conversacion",
         "id_mensaje": id_mensaje,
@@ -554,7 +565,7 @@ def eliminar_mensaje_para_mi(
     }
 
 @router.patch("/{id_mensaje}/restaurar-para-mi/{id_usuario}")
-def restaurar_mensajes_para_mi(
+async def restaurar_mensajes_para_mi(
     id_mensaje: int,
     id_usuario: int,
     db: Session = Depends(get_db)
@@ -610,6 +621,15 @@ def restaurar_mensajes_para_mi(
 
     db.commit()
 
+    await manager.send_personal_message(
+        {
+            "tipo": "mensaje_restaurado_para_mi",
+            "id_mensaje": mensaje.id_mensaje,
+            "id_usuario": id_usuario
+        },
+        id_usuario
+    )
+
     return {
         "mensaje": "Mensaje restaurado correctamente",
         "id_mensaje": id_mensaje,
@@ -617,7 +637,7 @@ def restaurar_mensajes_para_mi(
     }
 
 @router.delete("/{id_mensaje}/para-todos/{id_usuario}")
-def eliminar_mensaje_para_todos(
+async def eliminar_mensaje_para_todos(
     id_mensaje: int,
     id_usuario: int,
     db: Session = Depends(get_db)
@@ -655,6 +675,26 @@ def eliminar_mensaje_para_todos(
     db.commit()
     db.refresh(mensaje)
 
+    notificacion = {
+        "tipo": "mensaje_eliminado_para_todos",
+        "id_mensaje": mensaje.id_mensaje,
+        "id_emisor": mensaje.id_emisor,
+        "id_receptor": mensaje.id_receptor,
+        "fecha_eliminacion_global": mensaje.fecha_eliminacion_global.isoformat(),
+        "fecha_limite_recuperacion": mensaje.fecha_limite_recuperacion.isoformat()
+    }
+
+    await manager.send_personal_message(
+        notificacion,
+        mensaje.id_emisor
+    )
+
+    if mensaje.id_receptor != mensaje.id_emisor:
+        await manager.send_personal_message(
+            notificacion,
+            mensaje.id_receptor
+        )
+
     return {
         "mensaje": "Mensaje elimindo para todos correctamente",
         "id_mensaje": id_mensaje,
@@ -664,7 +704,7 @@ def eliminar_mensaje_para_todos(
     }
 
 @router.patch("/{id_mensaje}/restaurar-para-todos/{id_usuario}")
-def restaurar_mensaje_para_todos(
+async def restaurar_mensaje_para_todos(
     id_mensaje: int,
     id_usuario: int,
     db: Session = Depends(get_db)
@@ -710,6 +750,24 @@ def restaurar_mensaje_para_todos(
     db.commit()
     db.refresh(mensaje)
 
+    notificacion = {
+        "tipo": "mensaje_restaurado_para_todos",
+        "id_mensaje": mensaje.id_mensaje,
+        "id_emisor": mensaje.id_emisor,
+        "id_receptor": mensaje.id_receptor
+    }
+
+    await manager.send_personal_message(
+        notificacion,
+        mensaje.id_emisor
+    )
+
+    if mensaje.id_receptor != mensaje.id_emisor:
+        await manager.send_personal_message(
+            notificacion,
+            mensaje.id_receptor
+        )
+
     return {
         "mensaje": "Mensaje restaurado para todos correctamente",
         "id_mensaje": id_mensaje,
@@ -717,7 +775,7 @@ def restaurar_mensaje_para_todos(
     }
 
 @router.patch("/{id_mensaje}/editar/{id_usuario}")
-def editar_mensaje(
+async def editar_mensaje(
     id_mensaje: int,
     id_usuario: int,
     datos: MensajeEditar,
@@ -775,6 +833,24 @@ def editar_mensaje(
 
     db.commit()
     db.refresh(mensaje)
+
+    mensaje_actualizado = MensajeRespuesta.model_validate(mensaje)
+
+    notificacion = {
+        "tipo": "mensaje_editado",
+        "mensaje": mensaje_actualizado.model_dump(mode="json")
+    }
+
+    await manager.send_personal_message(
+        notificacion,
+        mensaje.id_emisor
+    )
+
+    if mensaje.id_receptor != mensaje.id_emisor:
+        await manager.send_personal_message(
+            notificacion,
+            mensaje.id_receptor
+        )
 
     return {
         "mensaje": "Mensaje editado correctamente",

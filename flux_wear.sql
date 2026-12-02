@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 10-11-2026 a las 04:13:49
+-- Tiempo de generación: 02-12-2026 a las 05:49:23
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -87,7 +87,7 @@ CREATE TABLE `comentarios` (
 --
 
 INSERT INTO `comentarios` (`id_comentario`, `id_publicacion`, `id_usuario`, `texto`, `fecha`) VALUES
-(1, 1, 2, '¡Me encanta ese look!', '2026-11-10 03:11:12');
+(1, 1, 2, '¡Me encanta ese look!', '2026-11-15 18:05:12');
 
 -- --------------------------------------------------------
 
@@ -107,7 +107,7 @@ CREATE TABLE `compartidos` (
 --
 
 INSERT INTO `compartidos` (`id_compartido`, `id_usuario`, `id_publicacion`, `fecha`) VALUES
-(1, 2, 1, '2026-11-10 03:11:17');
+(1, 2, 1, '2026-11-15 18:05:22');
 
 -- --------------------------------------------------------
 
@@ -151,7 +151,31 @@ CREATE TABLE `favoritos` (
 --
 
 INSERT INTO `favoritos` (`id_usuario`, `id_publicacion`, `fecha`) VALUES
-(2, 1, '2026-11-10 03:11:10');
+(2, 1, '2026-11-15 18:05:05'),
+(2, 4, '2026-11-15 18:07:11');
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `historial_ediciones_mensajes`
+--
+
+CREATE TABLE `historial_ediciones_mensajes` (
+  `id_historial` int(11) NOT NULL,
+  `id_mensaje` int(11) NOT NULL,
+  `texto_anterior` text NOT NULL,
+  `fecha_edicion` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `historial_ediciones_mensajes`
+--
+
+INSERT INTO `historial_ediciones_mensajes` (`id_historial`, `id_mensaje`, `texto_anterior`, `fecha_edicion`) VALUES
+(2, 9, 'Este es mi mensaje editado', '2026-11-22 18:18:22'),
+(3, 9, 'Este es mi mensaje edit', '2026-11-22 18:18:29'),
+(4, 9, 'Este es mi mensaje', '2026-11-22 18:18:59'),
+(5, 20, 'Hola, este es un nuevo mensaje', '2026-12-02 00:31:51');
 
 -- --------------------------------------------------------
 
@@ -170,7 +194,7 @@ CREATE TABLE `likes` (
 --
 
 INSERT INTO `likes` (`id_usuario`, `id_publicacion`, `fecha`) VALUES
-(2, 1, '2026-11-10 03:11:07');
+(2, 1, '2026-11-15 18:04:54');
 
 -- --------------------------------------------------------
 
@@ -184,53 +208,99 @@ CREATE TABLE `mensajes` (
   `id_receptor` int(11) NOT NULL,
   `texto` text NOT NULL,
   `leido` tinyint(1) NOT NULL DEFAULT 0,
-  `fecha` timestamp NOT NULL DEFAULT current_timestamp()
-) ;
+  `fecha` timestamp NOT NULL DEFAULT current_timestamp(),
+  `fecha_edicion` timestamp NULL DEFAULT NULL,
+  `eliminado_para_todos` tinyint(1) NOT NULL DEFAULT 0,
+  `fecha_eliminacion_global` timestamp NULL DEFAULT NULL,
+  `fecha_limite_recuperacion` timestamp NULL DEFAULT NULL,
+  `fecha_entregado` timestamp NULL DEFAULT NULL,
+  `fecha_leido` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Volcado de datos para la tabla `mensajes`
 --
 
-INSERT INTO `mensajes` (`id_mensaje`, `id_emisor`, `id_receptor`, `texto`, `leido`, `fecha`) VALUES
-(1, 2, 1, 'Hola, ¿donde compro los jeans que tienes?👖', 0, '2026-11-10 03:08:47'),
-(2, 1, 2, 'Hola, los compre en el centro comercial estan baratos', 0, '2026-11-10 03:08:47'),
-(3, 2, 1, 'Muchas Gracias, me gusto su outfit', 0, '2026-11-10 03:08:47'),
-(4, 2, 1, 'Hola, ¿donde compro los jeans que tienes?👖', 0, '2026-11-10 03:08:58'),
-(5, 1, 2, 'Hola, los compre en el centro comercial estan baratos', 0, '2026-11-10 03:08:58'),
-(6, 2, 1, 'Muchas Gracias, me gusto su outfit', 0, '2026-11-10 03:08:58'),
-(7, 2, 1, 'Hola, ¿donde compro los jeans que tienes?👖', 0, '2026-11-10 03:09:00'),
-(8, 1, 2, 'Hola, los compre en el centro comercial estan baratos', 0, '2026-11-10 03:09:00'),
-(9, 2, 1, 'Muchas Gracias, me gusto su outfit', 0, '2026-11-10 03:09:00');
+INSERT INTO `mensajes` (`id_mensaje`, `id_emisor`, `id_receptor`, `texto`, `leido`, `fecha`, `fecha_edicion`, `eliminado_para_todos`, `fecha_eliminacion_global`, `fecha_limite_recuperacion`, `fecha_entregado`, `fecha_leido`) VALUES
+(1, 2, 1, 'Hola, ¿donde compro los jeans que tienes?👖', 0, '2026-11-15 17:58:00', NULL, 0, NULL, NULL, NULL, NULL),
+(2, 1, 2, 'Hola, los compre en el centro comercial estan baratos', 0, '2026-11-15 17:58:00', NULL, 0, NULL, NULL, NULL, NULL),
+(3, 2, 1, 'Muchas Gracias, me gusto su outfit', 0, '2026-11-15 17:58:00', NULL, 0, NULL, NULL, NULL, NULL),
+(4, 2, 1, 'Hola,¿sigues ahi?', 0, '2026-11-15 18:03:05', NULL, 0, NULL, NULL, NULL, NULL),
+(5, 1, 2, 'Te escribo yo', 0, '2026-11-15 18:03:10', NULL, 0, NULL, NULL, NULL, NULL),
+(6, 1, 3, 'Hola Sofía', 0, '2026-11-15 18:08:48', NULL, 0, NULL, NULL, NULL, NULL),
+(7, 1, 1, 'Esta es mi primera nota personal en FluxWear', 1, '2026-11-16 01:18:13', NULL, 0, NULL, NULL, NULL, '2026-11-16 01:18:13'),
+(8, 2, 1, 'Hola, ¿donde compro los jeans que tienes?👖', 0, '2026-11-22 18:00:07', NULL, 0, NULL, NULL, NULL, NULL),
+(9, 1, 2, 'Mensaje editado', 0, '2026-11-22 18:00:07', '2026-11-22 18:18:59', 0, NULL, NULL, NULL, NULL),
+(10, 2, 1, 'Muchas Gracias, me gusto su outfit', 0, '2026-11-22 18:00:07', NULL, 0, NULL, NULL, NULL, NULL),
+(12, 1, 2, 'Hola, este es un mensaje en tiempo real', 0, '2026-11-29 18:03:18', NULL, 0, NULL, NULL, NULL, NULL),
+(13, 1, 2, 'Buenas, este es un mensaje en tiempo real', 0, '2026-11-29 18:05:21', NULL, 0, NULL, NULL, NULL, NULL),
+(14, 1, 2, 'Buenas tardes, este es un mensaje en tiempo real', 0, '2026-11-29 18:06:29', NULL, 0, NULL, NULL, NULL, NULL),
+(15, 1, 2, 'Buenas noches, este es un mensaje en tiempo real', 1, '2026-11-29 18:06:56', NULL, 0, NULL, NULL, '2026-11-29 19:56:44', '2026-11-29 20:06:01'),
+(16, 1, 2, 'Si llego o no?', 0, '2026-11-29 19:55:56', NULL, 1, '2026-12-01 23:59:26', '2027-01-30 23:59:26', '2026-11-29 19:57:18', NULL),
+(17, 1, 2, 'Responda', 0, '2026-11-29 19:59:30', NULL, 1, '2026-12-01 23:59:41', '2027-01-30 23:59:41', '2026-11-29 19:59:47', NULL),
+(18, 1, 2, 'Holiii', 0, '2026-11-29 20:13:05', NULL, 0, NULL, NULL, '2026-11-29 20:14:22', NULL),
+(19, 1, 2, 'Hello', 0, '2026-11-29 20:16:28', NULL, 0, NULL, NULL, NULL, NULL),
+(20, 1, 2, 'Este es mi mensaje editado desde FluxWear', 0, '2026-12-02 00:30:38', '2026-12-02 00:31:51', 0, NULL, NULL, NULL, NULL);
 
 --
 -- Disparadores `mensajes`
 --
 DELIMITER $$
-CREATE TRIGGER `trg_validar_mensaje` BEFORE INSERT ON `mensajes` FOR EACH ROW begin 
-	if exists(
-		select 1 from bloqueos 
-		where (id_bloqueador = new.id_emisor and id_bloqueado = new.id_receptor)
-			or (id_bloqueador = new.id_receptor and id_bloqueado = new.id_emisor)
-	) then
-		signal sqlstate '45000'
-			set message_text = 'No puedes enviar mensajes a este usuario';
-		end if;
-        
-        if(select perfil_restringido from usuarios where id_usuario = new.id_receptor) = true
-			and not exists (
-				select 1 from seguidores 
-				where id_seguidores = new.id_receptor and id_seguido = new.id_emisor
-            )
-            and not exists (
-				select 1 from mensajes
-				where id_emisor = new.id_receptor and id_receptor  = new.id_emisor
-            )then
-            signal sqlstate '45000'
-				set message_text = 'Este usuario solo recibe mensajes de personas que sigue'; 
-			end if;
-		end
+CREATE TRIGGER `trg_validar_mensaje` BEFORE INSERT ON `mensajes` FOR EACH ROW BEGIN
+
+    -- Permitir notas personales
+    IF NEW.id_emisor = NEW.id_receptor THEN
+
+        SET NEW.leido = TRUE;
+        SET NEW.fecha_leido = CURRENT_TIMESTAMP;
+
+    ELSE
+
+        -- Impedir mensajes entre usuarios que se han bloqueado
+        IF EXISTS (
+            SELECT 1
+            FROM bloqueos
+            WHERE
+                (id_bloqueador = NEW.id_emisor
+                 AND id_bloqueado = NEW.id_receptor)
+                OR
+                (id_bloqueador = NEW.id_receptor
+                 AND id_bloqueado = NEW.id_emisor)
+        ) THEN
+
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'No puedes enviar mensajes a este usuario';
+
+        END IF;
+
+    END IF;
+
+END
 $$
 DELIMITER ;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `mensajes_usuarios`
+--
+
+CREATE TABLE `mensajes_usuarios` (
+  `id_mensaje` int(11) NOT NULL,
+  `id_usuario` int(11) NOT NULL,
+  `oculto` tinyint(1) NOT NULL DEFAULT 0,
+  `fecha_eliminacion` timestamp NULL DEFAULT NULL,
+  `fecha_limite_recuperacion` timestamp NULL DEFAULT NULL,
+  `restaurable` tinyint(1) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `mensajes_usuarios`
+--
+
+INSERT INTO `mensajes_usuarios` (`id_mensaje`, `id_usuario`, `oculto`, `fecha_eliminacion`, `fecha_limite_recuperacion`, `restaurable`) VALUES
+(4, 2, 0, NULL, NULL, 0),
+(18, 1, 0, NULL, NULL, 0);
 
 -- --------------------------------------------------------
 
@@ -276,7 +346,7 @@ CREATE TABLE `outfits` (
 --
 
 INSERT INTO `outfits` (`id_outfit`, `id_usuario`, `id_estilos`, `nombre`, `ocasion`, `descripcion`, `fecha`) VALUES
-(1, 1, 1, 'Look casual de diario', 'diario', 'Basico y comodo para el dia a dia', '2026-11-10 03:00:14');
+(1, 1, 1, 'Look casual de diario', 'diario', 'Basico y comodo para el dia a dia', '2026-11-15 17:50:51');
 
 -- --------------------------------------------------------
 
@@ -322,13 +392,10 @@ CREATE TABLE `prendas` (
 --
 
 INSERT INTO `prendas` (`id_prenda`, `id_usuario`, `id_categoria`, `nombre`, `color`, `marca`, `talla`, `temporada`, `imagen`, `fecha`) VALUES
-(1, 1, 1, 'Camiseta blanca basica', 'blanco', 'Nike', 'M', 'todo el año', NULL, '2026-11-10 03:00:14'),
-(2, 1, 2, 'Jeans azules', 'azul', 'Levis', '30', 'todo el año', NULL, '2026-11-10 03:00:14'),
-(3, 1, 5, 'Tenis blancos', 'blanco', 'Adidas', '41', 'todo el año', NULL, '2026-11-10 03:00:14'),
-(4, 1, 1, 'Camiseta blanca basica', 'blanco', 'Nike', 'M', 'todo el año', NULL, '2026-11-10 03:03:42'),
-(5, 1, 2, 'Jeans azules', 'azul', 'Levis', '30', 'todo el año', NULL, '2026-11-10 03:03:42'),
-(6, 1, 5, 'Tenis blancos', 'blanco', 'Adidas', '41', 'todo el año', NULL, '2026-11-10 03:03:42'),
-(7, 1, 4, 'Caqueta de cuero negra', 'negro', 'Zara', 'M', 'todo el año', NULL, '2026-11-10 03:06:49');
+(1, 1, 1, 'Camiseta blanca basica', 'blanco', 'Nike', 'M', 'todo el año', NULL, '2026-11-15 17:50:17'),
+(2, 1, 2, 'Jeans azules', 'azul', 'Levis', '30', 'todo el año', NULL, '2026-11-15 17:50:17'),
+(3, 1, 5, 'Tenis blancos', 'blanco', 'Adidas', '41', 'todo el año', NULL, '2026-11-15 17:50:17'),
+(4, 1, 4, 'Caqueta de cuero negra', 'negro', 'Zara', 'M', 'todo el año', NULL, '2026-11-15 17:56:11');
 
 -- --------------------------------------------------------
 
@@ -357,19 +424,7 @@ INSERT INTO `prenda_temporadas` (`id_prenda`, `id_temporada`) VALUES
 (3, 1),
 (3, 2),
 (3, 3),
-(3, 4),
-(4, 1),
-(4, 2),
-(4, 3),
-(4, 4),
-(5, 1),
-(5, 2),
-(5, 3),
-(5, 4),
-(6, 1),
-(6, 2),
-(6, 3),
-(6, 4);
+(3, 4);
 
 -- --------------------------------------------------------
 
@@ -393,10 +448,31 @@ CREATE TABLE `publicaciones` (
 --
 
 INSERT INTO `publicaciones` (`id_publicacion`, `id_usuario`, `id_outfit`, `id_estilos`, `texto`, `anclada`, `fecha`, `fecha_edicion`) VALUES
-(1, 1, 1, 1, 'Mi outfit favorito para el dia a dia', 0, '2026-11-10 03:07:37', NULL),
-(2, 1, NULL, 3, 'Nuevo look urbano para el fin de semana', 0, '2026-11-10 03:07:41', NULL),
-(3, 3, NULL, 1, 'Outfit casuala para la universidad', 0, '2026-11-10 03:10:55', NULL),
-(4, 3, NULL, 6, 'Look elegante para una cena', 0, '2026-11-10 03:11:02', NULL);
+(1, 1, 1, 1, 'Mi outfit favorito para el dia a dia', 0, '2026-11-15 17:56:48', NULL),
+(2, 1, NULL, 3, 'Nuevo look urbano para el fin de semana', 0, '2026-11-15 17:56:54', NULL),
+(3, 3, NULL, 1, 'Outfit casuala para la universidad', 0, '2026-11-15 18:04:42', NULL),
+(4, 3, NULL, 6, 'Look elegante para una cena', 0, '2026-11-15 18:04:45', NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `seguidores`
+--
+
+CREATE TABLE `seguidores` (
+  `id_seguidor` int(11) NOT NULL,
+  `id_seguido` int(11) NOT NULL,
+  `fecha` timestamp NOT NULL DEFAULT current_timestamp()
+) ;
+
+--
+-- Volcado de datos para la tabla `seguidores`
+--
+
+INSERT INTO `seguidores` (`id_seguidor`, `id_seguido`, `fecha`) VALUES
+(1, 2, '2026-11-15 17:52:26'),
+(2, 1, '2026-11-15 17:52:19'),
+(3, 1, '2026-11-15 18:08:58');
 
 -- --------------------------------------------------------
 
@@ -446,9 +522,9 @@ CREATE TABLE `usuarios` (
 --
 
 INSERT INTO `usuarios` (`id_usuario`, `nombre`, `nombre_usuario`, `correo`, `password`, `telefono`, `fecha_nacimiento`, `peso`, `estatura`, `verificado`, `foto_perfil`, `biografia`, `fecha_registro`) VALUES
-(1, 'Daniel Giraldo', 'Mono777', 'mono@gmail.com', '123', '+573026000260', '2003-05-12', 58.80, 1.75, 1, NULL, NULL, '2026-11-10 03:00:14'),
-(2, 'Thomas', 'Alguien', 'thomas@gmail.com', '321', '+573204608293', '2007-09-20', 64.30, 1.74, 0, NULL, NULL, '2026-11-10 03:04:53'),
-(3, 'Sofía Ruiz', 'sofi_look', 'sofia@ejemplo.com', '123', '+573000000002', '2001-03-08', 55.00, 1.62, 0, NULL, NULL, '2026-11-10 03:10:48');
+(1, 'Daniel Giraldo', 'Mono777', 'mono@gmail.com', '123', '+573026000260', '2003-05-12', 58.80, 1.75, 0, NULL, NULL, '2026-11-15 17:49:06'),
+(2, 'Thomas', 'Alguien', 'thomas@gmail.com', '321', '+573204608293', '2007-09-20', 64.30, 1.74, 0, NULL, NULL, '2026-11-15 17:52:10'),
+(3, 'Sofía Ruiz', 'sofi_look', 'sofia@ejemplo.com', '123', '+573000000002', '2001-03-08', 55.00, 1.62, 0, NULL, NULL, '2026-11-15 18:04:35');
 
 -- --------------------------------------------------------
 
@@ -486,13 +562,6 @@ CREATE TABLE `verificaciones` (
   `fecha_solicitud` timestamp NOT NULL DEFAULT current_timestamp(),
   `fecha_respuesta` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Volcado de datos para la tabla `verificaciones`
---
-
-INSERT INTO `verificaciones` (`id_verificacion`, `id_usuario`, `red_social`, `enlace_perfil`, `seguidores_externos`, `estado`, `motivo_rechazo`, `fecha_solicitud`, `fecha_respuesta`) VALUES
-(1, 1, 'instagram', 'https://instagram.com/mono777', 25000, 'pendiente', NULL, '2026-11-10 03:00:14', NULL);
 
 --
 -- Disparadores `verificaciones`
@@ -555,6 +624,13 @@ ALTER TABLE `favoritos`
   ADD KEY `id_publicacion` (`id_publicacion`);
 
 --
+-- Indices de la tabla `historial_ediciones_mensajes`
+--
+ALTER TABLE `historial_ediciones_mensajes`
+  ADD PRIMARY KEY (`id_historial`),
+  ADD KEY `idx_historial_mensaje` (`id_mensaje`,`fecha_edicion`);
+
+--
 -- Indices de la tabla `likes`
 --
 ALTER TABLE `likes`
@@ -568,6 +644,13 @@ ALTER TABLE `mensajes`
   ADD PRIMARY KEY (`id_mensaje`),
   ADD KEY `idx_conversacion` (`id_emisor`,`id_receptor`,`fecha`),
   ADD KEY `idx_no_leidos` (`id_receptor`,`leido`);
+
+--
+-- Indices de la tabla `mensajes_usuarios`
+--
+ALTER TABLE `mensajes_usuarios`
+  ADD PRIMARY KEY (`id_mensaje`,`id_usuario`),
+  ADD KEY `fk_mensajes_usuarios_usuario` (`id_usuario`);
 
 --
 -- Indices de la tabla `multimedia`
@@ -614,6 +697,13 @@ ALTER TABLE `publicaciones`
   ADD KEY `id_usuario` (`id_usuario`),
   ADD KEY `id_outfit` (`id_outfit`),
   ADD KEY `id_estilos` (`id_estilos`);
+
+--
+-- Indices de la tabla `seguidores`
+--
+ALTER TABLE `seguidores`
+  ADD PRIMARY KEY (`id_seguidor`,`id_seguido`),
+  ADD KEY `id_seguido` (`id_seguido`);
 
 --
 -- Indices de la tabla `temporadas`
@@ -674,10 +764,16 @@ ALTER TABLE `estilos`
   MODIFY `id_estilos` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
+-- AUTO_INCREMENT de la tabla `historial_ediciones_mensajes`
+--
+ALTER TABLE `historial_ediciones_mensajes`
+  MODIFY `id_historial` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
 -- AUTO_INCREMENT de la tabla `mensajes`
 --
 ALTER TABLE `mensajes`
-  MODIFY `id_mensaje` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_mensaje` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
 
 --
 -- AUTO_INCREMENT de la tabla `multimedia`
@@ -695,7 +791,7 @@ ALTER TABLE `outfits`
 -- AUTO_INCREMENT de la tabla `prendas`
 --
 ALTER TABLE `prendas`
-  MODIFY `id_prenda` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id_prenda` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `publicaciones`
@@ -754,6 +850,12 @@ ALTER TABLE `favoritos`
   ADD CONSTRAINT `favoritos_ibfk_2` FOREIGN KEY (`id_publicacion`) REFERENCES `publicaciones` (`id_publicacion`) ON DELETE CASCADE;
 
 --
+-- Filtros para la tabla `historial_ediciones_mensajes`
+--
+ALTER TABLE `historial_ediciones_mensajes`
+  ADD CONSTRAINT `fk_historial_mensaje` FOREIGN KEY (`id_mensaje`) REFERENCES `mensajes` (`id_mensaje`) ON DELETE CASCADE;
+
+--
 -- Filtros para la tabla `likes`
 --
 ALTER TABLE `likes`
@@ -766,6 +868,13 @@ ALTER TABLE `likes`
 ALTER TABLE `mensajes`
   ADD CONSTRAINT `mensajes_ibfk_1` FOREIGN KEY (`id_emisor`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE,
   ADD CONSTRAINT `mensajes_ibfk_2` FOREIGN KEY (`id_receptor`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE;
+
+--
+-- Filtros para la tabla `mensajes_usuarios`
+--
+ALTER TABLE `mensajes_usuarios`
+  ADD CONSTRAINT `fk_mensajes_usuarios_mensaje` FOREIGN KEY (`id_mensaje`) REFERENCES `mensajes` (`id_mensaje`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_mensajes_usuarios_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE;
 
 --
 -- Filtros para la tabla `multimedia`
@@ -808,6 +917,13 @@ ALTER TABLE `publicaciones`
   ADD CONSTRAINT `publicaciones_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE,
   ADD CONSTRAINT `publicaciones_ibfk_2` FOREIGN KEY (`id_outfit`) REFERENCES `outfits` (`id_outfit`) ON DELETE SET NULL,
   ADD CONSTRAINT `publicaciones_ibfk_3` FOREIGN KEY (`id_estilos`) REFERENCES `estilos` (`id_estilos`) ON DELETE SET NULL;
+
+--
+-- Filtros para la tabla `seguidores`
+--
+ALTER TABLE `seguidores`
+  ADD CONSTRAINT `seguidores_ibfk_1` FOREIGN KEY (`id_seguidor`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE,
+  ADD CONSTRAINT `seguidores_ibfk_2` FOREIGN KEY (`id_seguido`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE;
 
 --
 -- Filtros para la tabla `usuario_estilos`

@@ -13,12 +13,15 @@ async def websocket_usuario(
     id_usuario: int
 ):
 
-    await manager.connect(websocket, id_usuario)
-
     try:
+        await manager.connect(websocket, id_usuario)
+
         while True:
 
             datos = await websocket.receive_json()
+
+            if not isinstance(datos, dict):
+                continue
 
             tipo = datos.get("tipo")
         
@@ -26,7 +29,7 @@ async def websocket_usuario(
         
                 id_mensaje = datos.get("id_mensaje")
         
-                if not isinstance(id_mensaje, int):
+                if type(id_mensaje) is not int:
                     continue
         
                 db = SessionLocal()
@@ -58,4 +61,15 @@ async def websocket_usuario(
                     db.close()
 
     except WebSocketDisconnect:
+        print(
+            f"[WEBSOCKET] Usuario {id_usuario} cerró la conexión."
+            )
+
+    except Exception as error:
+        print(
+            f"[WEBSOCKET] Error en la conexion del usuario"
+            f"{id_usuario}: {error}"
+        )
+
+    finally:
         manager.disconnect(websocket, id_usuario)

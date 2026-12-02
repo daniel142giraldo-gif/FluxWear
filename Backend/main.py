@@ -16,9 +16,11 @@ async def lifespan(app: FastAPI):
 
     iniciar_programador()
 
-    yield
+    try:
+        yield
 
-    detener_programador()
+    finally:
+        detener_programador()
 
 app = FastAPI(
     title="FluxWear API",
