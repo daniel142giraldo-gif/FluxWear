@@ -48,15 +48,25 @@ async def websocket_usuario(
             
                         db.commit()
                         db.refresh(mensaje)
+                        
+                        notificacion = {
+                            "tipo": "mensaje_entregado",
+                            "id_mensaje": mensaje.id_mensaje,
+                            "id_emisor": mensaje.id_emisor,
+                            "id_receptor": mensaje.id_receptor,
+                            "fecha_entregado": mensaje.fecha_entregado.isoformat()
+                        }
             
                         await manager.send_personal_message(
-                            {
-                                "tipo": "mensaje_entregado",
-                                "id_mensaje": mensaje.id_mensaje,
-                                "fecha_entregado": mensaje.fecha_entregado.isoformat()
-                            },
+                            notificacion,
                             mensaje.id_emisor
                         )
+                        
+                        if mensaje.id_receptor != mensaje.id_emisor:
+                            await manager.send_personal_message(
+                                notificacion,
+                                mensaje.id_receptor
+                            )
                 finally:
                     db.close()
 

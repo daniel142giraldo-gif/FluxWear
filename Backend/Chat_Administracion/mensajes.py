@@ -194,23 +194,38 @@ async def marcar_mensaje_leido(
             status_code=403,
             detail="No tienes permiso para marcar este mensaje como leído"
         )
+        
+    if mensaje.eliminado_para_todos:
+        raise HTTPException(
+            status_code=400,
+            detail="No tienes permititdo marcar este mensaje como leído"
+        )
 
-    mensaje.leido = True
+    if not mensaje.leido:
+        mensaje.leido = True
+        mensaje.fecha_leido = datetime.now()
 
-    if mensaje.fecha_leido is None:
-        mensaje.fecha_leido = func.now()
-
-    db.commit()
-    db.refresh(mensaje)
-
-    await manager.send_personal_message(
-        {
+        db.commit()
+        db.refresh(mensaje)
+        
+        notificacion = {
             "tipo": "mensaje_leido",
             "id_mensaje": mensaje.id_mensaje,
+            "id_emisor": mensaje.id_emisor,
+            "id_receptor": mensaje.id_receptor,
             "fecha_leido": mensaje.fecha_leido.isoformat()
-        },
-        mensaje.id_emisor
-    )
+        }
+    
+        await manager.send_personal_message(
+            notificacion,
+            mensaje.id_emisor
+        )
+        
+        if mensaje.id_receptor != mensaje.id_emisor:
+            await manager.send_personal_message(
+                notificacion,
+                mensaje.id_receptor
+            )
 
     return {
         "mensaje": "Mensaje marcado como leído",
@@ -224,10 +239,27 @@ def obtener_mensajes_no_leidos(
     id_usuario: int,
     db: Session = Depends(get_db)
 ):
-    mensajes = db.query(Mensaje).filter(
+    mensajes = db.query(Mensaje).outerjoin(
+        MensajeUsuario,
+        (
+            MensajeUsuario.id_mensaje == Mensaje.id_mensaje
+        ) & 
+        (
+            MensajeUsuario.id_usuario == id_usuario
+        )
+        
+    ).filter(
         Mensaje.id_receptor == id_usuario,
-        Mensaje.leido.is_(False)
-    ).order_by(Mensaje.fecha.asc()).all()
+        Mensaje.leido.is_(False),
+        
+        MensajeUsuario.id_mensaje.is_(None) |
+        (MensajeUsuario.oculto == False),
+        
+        Mensaje.eliminado_para_todos == False
+        
+    ).order_by(
+        Mensaje.fecha.asc()
+    ).all()
 
     return mensajes
 
@@ -236,9 +268,23 @@ def contar_mensajes_no_leidos(
     id_usuario: int,
     db: Session = Depends(get_db)
 ):
-    cantidad = db.query(Mensaje).filter(
+    cantidad = db.query(Mensaje).outerjoin(
+        MensajeUsuario,
+        (
+            MensajeUsuario.id_mensaje == Mensaje.id_mensaje
+        ) & 
+        (
+            MensajeUsuario.id_usuario == id_usuario
+        )
+    ).filter(
         Mensaje.id_receptor == id_usuario,
-        Mensaje.leido.is_(False)
+        Mensaje.leido.is_(False),
+        
+        MensajeUsuario.id_mensaje.is_(None) |
+        (MensajeUsuario.oculto == False),
+        
+        Mensaje.eliminado_para_todos == False
+        
     ).count()
 
     return {
@@ -474,7 +520,15 @@ def buscar_mensajes(
             detail="Usuario de la conversacion no encontrado"
         )
 
-    mensajes = db.query(Mensaje).filter(
+    mensajes = db.query(Mensaje).outerjoin(
+        MensajeUsuario,
+        (
+            MensajeUsuario.id_mensaje == Mensaje.id_mensaje
+        ) & 
+        (
+            MensajeUsuario.id_usuario == id_usuario
+        )
+    ).filter(
         (
             (Mensaje.id_emisor == id_usuario) &
             (Mensaje.id_receptor == otro_usuario)
@@ -483,6 +537,11 @@ def buscar_mensajes(
             (Mensaje.id_emisor == otro_usuario) &
             (Mensaje.id_receptor == id_usuario)
         ),
+        
+        MensajeUsuario.id_mensaje.is_(None) |
+        (MensajeUsuario.oculto == False),
+        
+        Mensaje.eliminado_para_todos == False,
 
         func.lower(Mensaje.texto).like(
             f"%{busqueda.lower()}%"
@@ -804,8 +863,22 @@ async def editar_mensaje(
             detail="No puedes esditar un mensaje eliminado para todos"
         )
 
-    ahora = datetime.now()
+    texto_nuevo = datos.texto.strip()
 
+    if not texto_nuevo:
+        raise HTTPException(
+            status_code=400,
+            detail="El texto del mensaje no puede estar vacío"
+        )
+        
+    if texto_nuevo == mensaje.texto:
+        raise HTTPException(
+            status_code=400,
+            detail="El texto del mensaje no ha cambiado"
+        )
+            
+    ahora = datetime.now()
+    
     if ahora > mensaje.fecha + timedelta(hours=1):
         raise HTTPException(
             status_code=400,
