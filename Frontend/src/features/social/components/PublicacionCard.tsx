@@ -22,10 +22,12 @@ export default function PublicacionCard({ publicacion, onLike}: Props) {
 
   const escalaCorazon = useRef(new Animated.Value(1)).current;
   const [comentariosVisible, setComentariosVisible] = useState(false);
+  const[nuevosComentarios, setNuevosComentarios] = useState(0);
 
   const handleLike = () => {
     onLike(publicacion.id);
-    
+    setNuevosComentarios(nuevosComentarios + 1);
+
     Animated.sequence([
       Animated.timing(escalaCorazon, {
         toValue: 1.4,
@@ -98,7 +100,7 @@ export default function PublicacionCard({ publicacion, onLike}: Props) {
               <Pressable onPress={() => setComentariosVisible(true)}>
                 <Ionicons name="chatbubble-outline" size={30} color="#838282"/>
               </Pressable>
-              <Text style={styles.Conteo}>{publicacion.comentarios}</Text>
+              <Text style={styles.Conteo}>{publicacion.comentarios + nuevosComentarios}</Text>
             </View>
           </View>
           <View style={styles.Seccion2Logos}>
@@ -124,6 +126,8 @@ export default function PublicacionCard({ publicacion, onLike}: Props) {
       <SeccionComentarios 
           visible={comentariosVisible}
           onClose={() => setComentariosVisible(false)}
+          total={publicacion.comentarios + nuevosComentarios}
+          onNuevoComentario={() => setNuevosComentarios(nuevosComentarios + 1)} 
       />
     </View>
   );
