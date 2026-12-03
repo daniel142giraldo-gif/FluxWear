@@ -22,8 +22,9 @@ import Logo from '@/assets/images/Logo10.png';
 export default function Perfil () {
 
     const [editarVisible, setEditarVisible] = useState(false);
-    const [seguidoresVisible, setSeguidoresVisible] = useState(false);
-    const [seguidosVisible, setSeguidosVisible] = useState(false);
+    const [modalActivo, setModalActivo] = useState<
+      'seguidores' | 'seguidos' | null
+    >(null);
     const [showNotifications, setShowNotifications] = useState(false);
 
     const [origen, setOrigen] = useState({
@@ -94,14 +95,14 @@ export default function Perfil () {
                         </Pressable>
                         <Pressable
                          style={styles.Contenedor2}
-                         onPress={() => setSeguidoresVisible(true)}
+                         onPress={() => setModalActivo('seguidores')}
                         >
                             <Text style={styles.Texto2}>56.3K</Text>
                             <Text style={styles.Texto3}>Seguidores</Text>
                         </Pressable>
                         <Pressable
                          style={styles.Contenedor2}
-                         onPress={() => setSeguidosVisible(true)}
+                         onPress={() => setModalActivo('seguidos')}
                         >
                             <Text style={styles.Texto2}>412</Text>
                             <Text style={styles.Texto3}>Seguidos</Text>
@@ -162,12 +163,14 @@ export default function Perfil () {
                 onClose={() => setEditarVisible(false)}
             />
             <Seguidores 
-                visible={seguidoresVisible}
-                onClose={() => setSeguidoresVisible(false)}
+                visible={modalActivo === 'seguidores'}
+                onClose={() => setModalActivo(null)}
+                onCambiar={() => setModalActivo('seguidos')}
             />
             <Seguidos 
-                visible={seguidosVisible}
-                onClose={() => setSeguidosVisible(false)}
+                visible={modalActivo === 'seguidos'}
+                onClose={() => setModalActivo(null)}
+                onCambiar={() => setModalActivo('seguidores')}
             />
         </View>
     );
