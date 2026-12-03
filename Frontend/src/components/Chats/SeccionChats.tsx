@@ -7,22 +7,38 @@ import {
   View
 } from 'react-native';
 
+import { useState } from 'react';
+
+import { SeccionChat } from "./ChatPersonas";
+
 export const SeccionChats = () => {
+
+  const [chatVisible, setChatVisible] = useState(false);
+
   return (
-    <View style={styles.ContenedorChat}>
-      <View style={styles.ContenedorIzquierdo}> 
-        <View style={styles.ContenedorImagen}>
-          <Text>Imagen</Text>
+    <View>
+      <Pressable
+        style={styles.ContenedorChat}
+        onPress={() => setChatVisible(true)}
+      >
+        <View style={styles.ContenedorIzquierdo}> 
+          <View style={styles.ContenedorImagen}>
+            <Text>Imagen</Text>
+          </View>
+          <View style={styles.ContenedorTexto}>
+            <Text style={styles.TextoNombre}>Nombre</Text>
+            <Text style={styles.UltimoMensaje}>Ultimo mensaje</Text>
+          </View>
+        </View> 
+        <View style={styles.ContenedorTiempo}>
+          <Text style={styles.TextoTiempo}>12m</Text>
+          <View style={styles.Notificacion} />
         </View>
-        <View style={styles.ContenedorTexto}>
-          <Text style={styles.TextoNombre}>Nombre</Text>
-          <Text style={styles.UltimoMensaje}>Ultimo mensaje</Text>
-        </View>
-      </View> 
-      <View style={styles.ContenedorTiempo}>
-        <Text style={styles.TextoTiempo}>12m</Text>
-        <View style={styles.Notificacion} />
-      </View>
+      </Pressable>
+      <SeccionChat 
+        visible={chatVisible}
+        onClose={() => setChatVisible(false)}
+      />
     </View>
   );
 };

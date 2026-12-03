@@ -99,6 +99,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 20,
     height: 80,
+    paddingTop: 80,
+    paddingBottom: 30,
   },
   Izquierda: {
     flexDirection: 'row',
