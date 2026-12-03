@@ -1,62 +1,64 @@
-# Importar la función para conectar con MySQL
-from app.database import obtener_conexion
+
+# Importar las herramientas de SQLAlchemy
+from sqlalchemy import text
+
+# Importar la sesion de la base de datos
+from app.database import SessionLocal
+
+# Importar la funcion para consultar archivos multimedia
 from app.red_social.multimedia import listar_multimedia
+
+# Importar herramientas para trabajar con archivos
 import os
 
 
 # LISTAR LAS PUBLICACIONES CON INFORMACION DEL USUARIO Y ESTILO
 def listar_publicaciones():
 
-    # Conectar con la base de datos
-    conexion = obtener_conexion()
+    # Crear una sesion con la base de datos
+    conexion = SessionLocal()
 
-    # Comprobar si existe la conexión
-    if conexion is None:
-        return {
-            "mensaje": "No se pudo conectar con la base de datos"
-        }
+    try:
 
-    # Crear el cursor para realizar consultas
-    cursor = conexion.cursor(dictionary=True)
+        # Consulta para obtener las publicaciones
+        consulta = text("""
+            SELECT
+                p.id_publicacion,
+                p.id_usuario,
+                u.nombre_usuario,
+                u.foto_perfil,
+                p.id_estilos,
+                e.nombre AS estilo,
+                p.texto,
+                p.anclada,
+                p.fecha,
+                p.fecha_edicion
 
-    # Consulta para obtener las publicaciones
-    consulta = """
-        SELECT
-            p.id_publicacion,
-            p.id_usuario,
-            u.nombre_usuario,
-            u.foto_perfil,
-            p.id_estilos,
-            e.nombre AS estilo,
-            p.texto,
-            p.anclada,
-            p.fecha,
-            p.fecha_edicion
+            FROM publicaciones p
 
-        FROM publicaciones p
+            INNER JOIN usuarios u
+                ON p.id_usuario = u.id_usuario
 
-        INNER JOIN usuarios u
-            ON p.id_usuario = u.id_usuario
+            LEFT JOIN estilos e
+                ON p.id_estilos = e.id_estilos
 
-        LEFT JOIN estilos e
-            ON p.id_estilos = e.id_estilos
+            ORDER BY p.anclada DESC, p.fecha DESC
+        """)
 
-        ORDER BY p.anclada DESC, p.fecha DESC
-    """
+        # Ejecutar la consulta
+        resultado = conexion.execute(consulta)
 
-    # Ejecutar la consulta
-    cursor.execute(consulta)
+        # Obtener todas las publicaciones como diccionarios
+        publicaciones = resultado.mappings().all()
 
-    # Obtener todas las publicaciones
-    publicaciones = cursor.fetchall()
+        # Convertir los resultados en una lista de diccionarios
+        publicaciones = [dict(publicacion) for publicacion in publicaciones]
 
-    # Cerrar el cursor
-    cursor.close()
+    finally:
+        # Cerrar la sesion
+        conexion.close()
 
-    # Cerrar la conexión
-    conexion.close()
-
-    # Agregar fotografías y videos a cada publicación
+    # Agregar fotografias y videos a cada publicacion
     for publicacion in publicaciones:
 
         publicacion["multimedia"] = listar_multimedia(
@@ -67,50 +69,57 @@ def listar_publicaciones():
     return publicaciones
 
 
-
 # CREAR UNA NUEVA PUBLICACION
 def crear_publicacion(id_usuario, id_estilos, texto):
 
-    # Conectar con la base de datos
-    conexion = obtener_conexion()
+    # Crear una sesion con la base de datos
+    conexion = SessionLocal()
 
-    # Comprobar si existe la conexión
-    if conexion is None:
+    try:
+
+        # Consulta para guardar la publicacion
+        consulta = text("""
+            INSERT INTO publicaciones (
+                id_usuario,
+                id_estilos,
+                texto
+            )
+            VALUES (
+                :id_usuario,
+                :id_estilos,
+                :texto
+            )
+        """)
+
+        # Ejecutar la consulta
+        resultado = conexion.execute(
+            consulta,
+            {
+                "id_usuario": id_usuario,
+                "id_estilos": id_estilos,
+                "texto": texto
+            }
+        )
+
+        # Obtener el ID de la publicacion creada
+        id_publicacion = resultado.lastrowid
+
+        # Guardar los cambios
+        conexion.commit()
+
         return {
-            "mensaje": "No se pudo conectar con la base de datos"
+            "mensaje": "Publicacion creada correctamente",
+            "id_publicacion": id_publicacion
         }
 
-    # Crear el cursor
-    cursor = conexion.cursor()
+    except Exception:
+        # Deshacer los cambios si ocurre un error
+        conexion.rollback()
+        raise
 
-    # Consulta para guardar la publicación
-    consulta = """
-        INSERT INTO publicaciones (
-            id_usuario,
-            id_estilos,
-            texto
-        )
-        VALUES (%s, %s, %s)
-    """
-
-    # Ejecutar la consulta
-    cursor.execute(consulta, (id_usuario, id_estilos, texto))
-
-    # Guardar los cambios en MySQL
-    conexion.commit()
-
-    # Obtener el ID de la publicación creada
-    id_publicacion = cursor.lastrowid
-
-    # Cerrar el cursor y la conexión
-    cursor.close()
-    conexion.close()
-
-    # Devolver el resultado
-    return {
-        "mensaje": "Publicacion creada correctamente",
-        "id_publicacion": id_publicacion
-    }
+    finally:
+        # Cerrar la sesion
+        conexion.close()
 
 
 # EDITAR UNA PUBLICACION
@@ -122,136 +131,143 @@ def actualizar_publicacion(id_publicacion, id_usuario, id_estilos, texto):
             "mensaje": "El texto de la publicacion no puede estar vacio"
         }
 
-    # Conectar con la base de datos
-    conexion = obtener_conexion()
+    # Crear una sesion con la base de datos
+    conexion = SessionLocal()
 
-    if conexion is None:
+    try:
+
+        # Consultar quien es el propietario de la publicacion
+        consulta = text("""
+            SELECT id_usuario
+            FROM publicaciones
+            WHERE id_publicacion = :id_publicacion
+        """)
+
+        resultado = conexion.execute(
+            consulta,
+            {"id_publicacion": id_publicacion}
+        )
+
+        publicacion = resultado.mappings().first()
+
+        # Comprobar que la publicacion exista
+        if publicacion is None:
+            return {
+                "mensaje": "La publicacion no existe"
+            }
+
+        # Comprobar que el usuario sea el propietario
+        if publicacion["id_usuario"] != id_usuario:
+            return {
+                "mensaje": "No tienes permiso para editar esta publicacion"
+            }
+
+        # Actualizar el texto y el estilo
+        consulta = text("""
+            UPDATE publicaciones
+            SET id_estilos = :id_estilos,
+                texto = :texto,
+                fecha_edicion = NOW()
+            WHERE id_publicacion = :id_publicacion
+        """)
+
+        conexion.execute(
+            consulta,
+            {
+                "id_estilos": id_estilos,
+                "texto": texto,
+                "id_publicacion": id_publicacion
+            }
+        )
+
+        # Guardar los cambios
+        conexion.commit()
+
         return {
-            "mensaje": "No se pudo conectar con la base de datos"
+            "mensaje": "Publicacion actualizada correctamente",
+            "id_publicacion": id_publicacion
         }
 
-    # Crear el cursor
-    cursor = conexion.cursor(dictionary=True)
+    except Exception:
+        # Deshacer los cambios si ocurre un error
+        conexion.rollback()
+        raise
 
-    # Consultar quien es el propietario de la publicacion
-    consulta = """
-        SELECT id_usuario
-        FROM publicaciones
-        WHERE id_publicacion = %s
-    """
-
-    cursor.execute(consulta, (id_publicacion,))
-    publicacion = cursor.fetchone()
-
-    # Comprobar que la publicacion exista
-    if publicacion is None:
-        cursor.close()
+    finally:
+        # Cerrar la sesion
         conexion.close()
-
-        return {
-            "mensaje": "La publicacion no existe"
-        }
-
-    # Comprobar que el usuario sea el propietario
-    if publicacion["id_usuario"] != id_usuario:
-        cursor.close()
-        conexion.close()
-
-        return {
-            "mensaje": "No tienes permiso para editar esta publicacion"
-        }
-
-    # Actualizar el texto y el estilo
-    consulta = """
-        UPDATE publicaciones
-        SET id_estilos = %s,
-            texto = %s,
-            fecha_edicion = NOW()
-        WHERE id_publicacion = %s
-    """
-
-    cursor.execute(
-        consulta,
-        (id_estilos, texto, id_publicacion)
-    )
-
-    # Guardar los cambios
-    conexion.commit()
-
-    cursor.close()
-    conexion.close()
-
-    return {
-        "mensaje": "Publicacion actualizada correctamente",
-        "id_publicacion": id_publicacion
-    }
 
 
 # ELIMINAR UNA PUBLICACION
 def eliminar_publicacion(id_publicacion, id_usuario):
 
-    # Conectar con la base de datos
-    conexion = obtener_conexion()
+    # Crear una sesion con la base de datos
+    conexion = SessionLocal()
 
-    if conexion is None:
-        return {
-            "mensaje": "No se pudo conectar con la base de datos"
-        }
+    try:
 
-    # Crear el cursor
-    cursor = conexion.cursor(dictionary=True)
+        # Consultar el propietario de la publicacion
+        consulta = text("""
+            SELECT id_usuario
+            FROM publicaciones
+            WHERE id_publicacion = :id_publicacion
+        """)
 
-    # Consultar el propietario de la publicacion
-    consulta = """
-        SELECT id_usuario
-        FROM publicaciones
-        WHERE id_publicacion = %s
-    """
+        resultado = conexion.execute(
+            consulta,
+            {"id_publicacion": id_publicacion}
+        )
 
-    cursor.execute(consulta, (id_publicacion,))
-    publicacion = cursor.fetchone()
+        publicacion = resultado.mappings().first()
 
-    # Comprobar que la publicacion exista
-    if publicacion is None:
-        cursor.close()
+        # Comprobar que la publicacion exista
+        if publicacion is None:
+            return {
+                "mensaje": "La publicacion no existe"
+            }
+
+        # Comprobar que el usuario sea el propietario
+        if publicacion["id_usuario"] != id_usuario:
+            return {
+                "mensaje": "No tienes permiso para eliminar esta publicacion"
+            }
+
+        # Consultar las rutas de sus archivos multimedia
+        consulta = text("""
+            SELECT ruta
+            FROM multimedia
+            WHERE id_publicacion = :id_publicacion
+        """)
+
+        resultado = conexion.execute(
+            consulta,
+            {"id_publicacion": id_publicacion}
+        )
+
+        archivos = resultado.mappings().all()
+
+        # Eliminar la publicacion de MySQL
+        consulta = text("""
+            DELETE FROM publicaciones
+            WHERE id_publicacion = :id_publicacion
+        """)
+
+        conexion.execute(
+            consulta,
+            {"id_publicacion": id_publicacion}
+        )
+
+        # Confirmar la eliminacion
+        conexion.commit()
+
+    except Exception:
+        # Deshacer los cambios si ocurre un error
+        conexion.rollback()
+        raise
+
+    finally:
+        # Cerrar la sesion
         conexion.close()
-
-        return {
-            "mensaje": "La publicacion no existe"
-        }
-
-    # Comprobar que el usuario sea el propietario
-    if publicacion["id_usuario"] != id_usuario:
-        cursor.close()
-        conexion.close()
-
-        return {
-            "mensaje": "No tienes permiso para eliminar esta publicacion"
-        }
-
-    # Consultar las rutas de sus archivos multimedia
-    consulta = """
-        SELECT ruta
-        FROM multimedia
-        WHERE id_publicacion = %s
-    """
-
-    cursor.execute(consulta, (id_publicacion,))
-    archivos = cursor.fetchall()
-
-    # Eliminar la publicacion de MySQL
-    consulta = """
-        DELETE FROM publicaciones
-        WHERE id_publicacion = %s
-    """
-
-    cursor.execute(consulta, (id_publicacion,))
-
-    # Confirmar la eliminacion
-    conexion.commit()
-
-    cursor.close()
-    conexion.close()
 
     # Eliminar los archivos multimedia del servidor
     carpeta_uploads = os.path.abspath("uploads")

@@ -1,55 +1,56 @@
-#herramientas para identificar y para trabajar con carpetas
+# Herramientas para trabajar con carpetas y archivos
 import os
 import uuid
-# Importar la función para conectar con MySQL
-from app.database import obtener_conexion
 
+# Importar SQLAlchemy
+from sqlalchemy import text
+
+# Importar la sesion de la base de datos
+from app.database import SessionLocal
 
 
 # CONSULTAR MULTIMEDIA DE UNA PUBLICACION
 def listar_multimedia(id_publicacion):
 
-    # Conectar con la base de datos
-    conexion = obtener_conexion()
+    # Crear una sesion con la base de datos
+    conexion = SessionLocal()
 
-    # Comprobar si existe la conexión
-    if conexion is None:
-        return {
-            "mensaje": "No se pudo conectar con la base de datos"
-        }
+    try:
 
-    # Crear el cursor para realizar consultas
-    cursor = conexion.cursor(dictionary=True)
+        # Consulta para obtener las fotografias y videos
+        consulta = text("""
+            SELECT
+                id_multimedia,
+                id_publicacion,
+                tipo,
+                ruta,
+                orden
+            FROM multimedia
+            WHERE id_publicacion = :id_publicacion
+            ORDER BY orden ASC
+        """)
 
-    # Consulta para obtener las fotografías y videos
-    consulta = """
-        SELECT
-            id_multimedia,
-            id_publicacion,
-            tipo,
-            ruta,
-            orden
-        FROM multimedia
-        WHERE id_publicacion = %s
-        ORDER BY orden ASC
-    """
+        # Ejecutar la consulta
+        resultado = conexion.execute(
+            consulta,
+            {"id_publicacion": id_publicacion}
+        )
 
-    # Ejecutar la consulta con el ID de la publicación
-    cursor.execute(consulta, (id_publicacion,))
+        # Obtener los archivos encontrados
+        archivos = resultado.mappings().all()
 
-    # Obtener los archivos encontrados
-    archivos = cursor.fetchall()
+        # Convertir los resultados en diccionarios
+        archivos = [dict(archivo) for archivo in archivos]
 
-    # Cerrar el cursor
-    cursor.close()
+        # Devolver los archivos
+        return archivos
 
-    # Cerrar la conexión
-    conexion.close()
-
-    # Devolver los archivos encontrados
-    return archivos
+    finally:
+        # Cerrar la sesion
+        conexion.close()
 
 
+# GUARDAR MULTIMEDIA DE UNA PUBLICACION
 def guardar_multimedia(id_publicacion, archivos, tipo):
 
     # Comprobar que todos los archivos tengan un formato permitido
@@ -60,80 +61,110 @@ def guardar_multimedia(id_publicacion, archivos, tipo):
                 "mensaje": "Uno o varios archivos tienen un formato no permitido"
             }
 
-    # Conectar con la base de datos
-    conexion = obtener_conexion()
-
-    if conexion is None:
-        return {
-            "mensaje": "No se pudo conectar con la base de datos"
-        }
+    # Crear una sesion con la base de datos
+    conexion = SessionLocal()
 
     # Crear la carpeta donde se guardaran los archivos
     carpeta = "uploads/publicaciones"
     os.makedirs(carpeta, exist_ok=True)
 
-    # Crear el cursor para realizar consultas
-    cursor = conexion.cursor()
-
-    # Consultar el ultimo orden utilizado en la publicacion
-    consulta_orden = """
-        SELECT COALESCE(MAX(orden), 0) + 1
-        FROM multimedia
-        WHERE id_publicacion = %s
-    """
-
-    cursor.execute(consulta_orden, (id_publicacion,))
-    orden = cursor.fetchone()[0]
-
     # Lista para guardar las rutas de los archivos
     archivos_guardados = []
 
-    # Recorrer todos los archivos recibidos
-    for archivo in archivos:
+    try:
 
-        # Obtener la extension del archivo
-        extension = os.path.splitext(archivo.filename)[1].lower()
+        # Consultar el ultimo orden utilizado en la publicacion
+        consulta_orden = text("""
+            SELECT COALESCE(MAX(orden), 0) + 1
+            FROM multimedia
+            WHERE id_publicacion = :id_publicacion
+        """)
 
-        # Crear un nombre unico
-        nombre_archivo = str(uuid.uuid4()) + extension
-
-        # Construir la ruta del archivo
-        ruta = os.path.join(carpeta, nombre_archivo)
-
-        # Guardar el archivo en la carpeta
-        with open(ruta, "wb") as archivo_guardado:
-            archivo_guardado.write(archivo.file.read())
-
-        # Registrar el archivo en MySQL
-        consulta = """
-            INSERT INTO multimedia (id_publicacion, tipo, ruta, orden)
-            VALUES (%s, %s, %s, %s)
-        """
-
-        cursor.execute(
-            consulta,
-            (id_publicacion, tipo, ruta, orden)
+        resultado = conexion.execute(
+            consulta_orden,
+            {"id_publicacion": id_publicacion}
         )
 
-        # Guardar la ruta en la lista
-        archivos_guardados.append(ruta)
+        # Obtener el siguiente orden disponible
+        orden = resultado.scalar()
 
-        # Aumentar el orden para el siguiente archivo
-        orden += 1
+        # Recorrer todos los archivos recibidos
+        for archivo in archivos:
 
-    # Confirmar los registros en MySQL
-    conexion.commit()
+            # Obtener la extension del archivo
+            extension = os.path.splitext(archivo.filename)[1].lower()
 
-    # Cerrar el cursor y la conexion
-    cursor.close()
-    conexion.close()
+            # Crear un nombre unico
+            nombre_archivo = str(uuid.uuid4()) + extension
 
-    return {
-        "mensaje": "Archivos guardados correctamente",
-        "archivos": archivos_guardados
-    }
+            # Construir la ruta del archivo
+            ruta = os.path.join(carpeta, nombre_archivo)
+
+            # Guardar el archivo en la carpeta
+            with open(ruta, "wb") as archivo_guardado:
+                archivo_guardado.write(archivo.file.read())
+                
+                archivos_guardados.append(ruta)
+
+            # Registrar el archivo en MySQL
+            consulta = text("""
+                INSERT INTO multimedia (
+                    id_publicacion,
+                    tipo,
+                    ruta,
+                    orden
+                )
+                VALUES (
+                    :id_publicacion,
+                    :tipo,
+                    :ruta,
+                    :orden
+                )
+            """)
+
+            conexion.execute(
+                consulta,
+                {
+                    "id_publicacion": id_publicacion,
+                    "tipo": tipo,
+                    "ruta": ruta,
+                    "orden": orden
+                }
+            )
+
+            # Guardar la ruta en la lista
+            archivos_guardados.append(ruta)
+
+            # Aumentar el orden para el siguiente archivo
+            orden += 1
+
+        # Confirmar los registros en MySQL
+        conexion.commit()
+
+        return {
+            "mensaje": "Archivos guardados correctamente",
+            "archivos": archivos_guardados
+        }
+
+    except Exception:
+
+        # Deshacer los cambios en la base de datos
+        conexion.rollback()
+
+        # Eliminar los archivos guardados si ocurre un error
+        for ruta in archivos_guardados:
+
+            if os.path.isfile(ruta):
+                os.remove(ruta)
+
+        raise
+
+    finally:
+        # Cerrar la sesion
+        conexion.close()
 
 
+# VALIDAR EL FORMATO DE UN ARCHIVO
 def validar_archivo(archivo, tipo):
 
     # Obtener la extension del archivo

@@ -1,20 +1,35 @@
 
-# Importar la librería para conectar con MySQL
-import mysql.connector
+# Importar las herramientas de SQLAlchemy
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
 
-# Función para conectar con la base de datos
+# Configuracion de la base de datos
+DATABASE_URL = "mysql+pymysql://root:@localhost/Flux_Wear"
+
+# Crear la conexion con MySQL
+engine = create_engine(
+    DATABASE_URL,
+    echo=True
+)
+
+# Crear las sesiones para trabajar con la base de datos
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+# Crear la base para los modelos
+Base = declarative_base()
+
+
+# Funcion para obtener una sesion de la base de datos
 def obtener_conexion():
 
+    conexion = SessionLocal()
+
     try:
-        conexion = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password="",
-            database="Flux_Wear"
-        )
+        yield conexion
 
-        return conexion
-
-    except mysql.connector.Error as error:
-        print("Error al conectar con MySQL:", error)
-        return None
+    finally:
+        conexion.close()
