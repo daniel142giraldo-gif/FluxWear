@@ -168,8 +168,6 @@ export default function SeccionChatIA({
                     style={styles.Input}
                     placeholder="Preguntale a tu acesor personal..."
                     placeholderTextColor="#8A9BB5"
-                    editable={false}
-                    pointerEvents="none"
                 />
                 <Pressable style={styles.BotonChat}>
                     <Ionicons name="paper-plane" size={20} color="#fff" />
@@ -225,6 +223,7 @@ const styles = StyleSheet.create ({
         width: "100%",
         borderRadius: 30,
         flexDirection: "row",
+        justifyContent: "space-between",
         alignItems: "center",
         paddingHorizontal: 16,
         backgroundColor: "#151821",
@@ -235,6 +234,7 @@ const styles = StyleSheet.create ({
         fontSize: 18,
         fontWeight: "400",
         color: "#fff",
+        flex: 1,
     },
     BotonChat: {
         width: 42,

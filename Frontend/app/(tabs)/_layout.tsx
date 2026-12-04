@@ -73,11 +73,11 @@ export default function RootLayout() {
         }}
       />
       <Tabs.Screen 
-      name="comunidad" 
+      name="chat" 
       options={{
-        title: 'Comunidad',
+        title: 'Chat',
           tabBarIcon: ({ color, focused}) => (
-            <Ionicons name={focused ? 'people' : 'people-outline'} 
+            <Ionicons name={focused ? 'chatbubble' : 'chatbubble-outline'} 
               size={28} color={color} />
           )
         }}

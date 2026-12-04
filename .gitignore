@@ -61,6 +61,7 @@ htmlcov/
 
 # Environment variables and secrets
 .env.*
+.env
 !.env.example
 
 # Local databases and logs

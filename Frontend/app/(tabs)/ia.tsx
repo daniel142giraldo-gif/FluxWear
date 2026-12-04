@@ -298,6 +298,7 @@ const styles = StyleSheet.create({
         width: "100%",
         borderRadius: 30,
         flexDirection: "row",
+        justifyContent: "space-between",
         alignItems: "center",
         paddingHorizontal: 16,
         backgroundColor: "#151821",
@@ -308,6 +309,7 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: "400",
         color: "#fff",
+        flex: 1,
     },
     BotonChat: {
         width: 42,
