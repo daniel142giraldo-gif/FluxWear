@@ -1,3 +1,4 @@
+
 import { Ionicons } from "@expo/vector-icons";
 
 import {
@@ -6,8 +7,8 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  View
-} from 'react-native';
+  View,
+} from "react-native";
 
 type SeguidoresProps = {
   visible: boolean;
@@ -18,7 +19,7 @@ type SeguidoresProps = {
 export const Seguidores = ({
   visible,
   onClose,
-  onCambiar
+  onCambiar,
 }: SeguidoresProps) => {
   return (
     <Modal
@@ -32,7 +33,6 @@ export const Seguidores = ({
         contentContainerStyle={{ paddingBottom: 20 }}
         showsVerticalScrollIndicator={false}
       >
-
         <View style={styles.Header}>
           <View style={styles.ContenedorIz}>
             <Pressable onPress={onClose}>
@@ -42,17 +42,15 @@ export const Seguidores = ({
             <Text style={styles.Titulo}>Seguidores</Text>
           </View>
 
-          <Pressable style={styles.Filtros}>
-          </Pressable>
+          <Pressable style={styles.Filtros}></Pressable>
         </View>
 
         <View style={styles.ContenedorBotones}>
           <View style={styles.BotonesSecciones}>
-
             <Pressable
               style={[
                 styles.Boton,
-                { backgroundColor: "#03b4dc" }
+                { backgroundColor: "#03b4dc" },
               ]}
             >
               <Text style={styles.TextoBotones}>Seguidores</Text>
@@ -61,16 +59,14 @@ export const Seguidores = ({
             <Pressable
               style={[
                 styles.Boton,
-                { backgroundColor: "#222224da" }
+                { backgroundColor: "#222224da" },
               ]}
               onPress={onCambiar}
             >
               <Text style={styles.TextoBotones}>Seguidos</Text>
             </Pressable>
-
           </View>
         </View>
-
       </ScrollView>
     </Modal>
   );
@@ -81,12 +77,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#040609fa",
   },
   Header: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     alignItems: "center",
   },
   ContenedorIz: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
   },
   Titulo: {
