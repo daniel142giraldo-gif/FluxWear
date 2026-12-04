@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 
 import SeccionChatIA from '@/components/search/SeccionChatIA';
+import { Recomendaciones } from '@/components/IA/Recomendaciones';
 
 import Logo from '@/assets/images/Logo10.png';
 
@@ -25,6 +26,7 @@ export default function IA () {
 
     const [showCamera, setShowCamera] = useState(false);
 
+    const [recomendacionesVisible, setRecomendacionesVisible] = useState(false);
     const [chatVisible, setChatVisible] = useState(false);
 
     const barraChatRef = useRef<View>(null);
@@ -108,11 +110,16 @@ export default function IA () {
             <View style={styles.SeccionFunciones}>
                 <Text style={styles.TituloFuncion}>¿Qué función IA deseas usar?</Text>
                 <View style={styles.Funciones}>
-                    <Pressable style={styles.BotonFunciones}>
+                    <Pressable
+                      style={styles.BotonFunciones}
+                    >
                         <Image source={require('@/assets/images/DetectarPrendas.png')} style={{width: 80, height: 80}} />
                         <Text style={styles.TextoFunciones}>Detectar Prendas</Text>
                     </Pressable>
-                    <Pressable style={styles.BotonFunciones}>
+                    <Pressable
+                      style={styles.BotonFunciones}
+                      onPress={() => setRecomendacionesVisible(true)}
+                    >
                         <Image source={require('@/assets/images/RecomendarOutfits.png')} style={{width: 80, height: 80}} />
                         <Text style={styles.TextoFunciones}>Recomendar Outfits</Text>
                     </Pressable>
@@ -173,6 +180,10 @@ export default function IA () {
             visible={chatVisible}
             origen={origenChat}
             onClose={() => setChatVisible(false)}
+        />
+        <Recomendaciones 
+            visible={recomendacionesVisible}
+            onClose={() => setRecomendacionesVisible(false)}
         />
         </>
     );
